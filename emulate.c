@@ -24,6 +24,6 @@ uint16_t load2(struct cpu *cpu, uint16_t addr) {
 bool emulate(struct cpu *cpu)
 {
     uint16_t insn = load2(cpu, cpu->PC);
-
+    // true for halt, false for no halt
     /* your code here */
 }
