@@ -25,5 +25,12 @@ bool emulate(struct cpu *cpu)
 {
     uint16_t insn = load2(cpu, cpu->PC);
     // true for halt, false for no halt
-    /* your code here */
+    if (cpu->SP == 0xF)
+    {
+        return true;
+    }
+    else {
+        return false;
+    }
+    
 }
