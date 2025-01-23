@@ -24,13 +24,95 @@ uint16_t load2(struct cpu *cpu, uint16_t addr) {
 bool emulate(struct cpu *cpu)
 {
     uint16_t insn = load2(cpu, cpu->PC);
-    // true for halt, false for no halt
-    if (cpu->SP == 0xF)
-    {
-        return true;
-    }
-    else {
-        return false;
-    }
+    uint16_t op = (insn >> 9) & 7;
+    uint16_t c = (insn >> 6) & 7;
+    uint16_t b = (insn >> 3) & 7;
+    uint16_t a = insn & 7;
     
+    if ((insn & 0xF000) == 0x1000) {
+        cpu->R[a] = load(cpu, (cpu->PC + 2)) + load2(cpu, (cpu->PC + 3));
+        cpu->PC = cpu->PC + 4;
+        return false; /* SET */
+    }
+    else if ((insn & 0xF000) == 0x2000) {
+        ; /* LOAD */
+    }
+    else if ((insn & 0xF000) == 0x3000) {
+        ; /* STORE */
+    }
+    else if ((insn & 0xF000) == 0x4000) {
+        ; /* MOVE */
+    }
+    else if ((insn & 0xF000) == 0x5000) {
+        if ((insn & 0x0E00) == 0x0000) {
+            cpu->R[c] = cpu->R[a] + cpu->R[b];
+        } /* ADD */
+        if ((insn & 0x0E00) == 0x0200) {
+            cpu->R[c] = cpu->R[a] - cpu->R[b];
+        }/* SUB */
+        if ((insn & 0x0E00) == 0x0400) {
+            cpu->R[c] = cpu->R[a] & cpu->R[b];
+        }/* AND */
+        if ((insn & 0x0E00) == 0x0600) {
+            cpu->R[c] = cpu->R[a] | cpu->R[b];
+        }/* OR */
+        if ((insn & 0x0E00) == 0x0800) {
+            cpu->R[c] = cpu->R[a] ^ cpu->R[b];
+        }/* XOR */
+        if ((insn & 0x0E00) == 0x0A00) {
+            cpu->R[c] = cpu->R[a] >> cpu->R[b];
+        }/* SHIFT right */
+        if ((insn & 0x0E00) == 0x0C00) {
+            if (cpu->R[a] - cpu->R[b] < 0) {
+                cpu->N = true;
+                cpu->Z = false;
+            }
+            else if(cpu->R[a] - cpu->R[b] == 0) {
+                cpu->N = false;
+                cpu->Z = true;
+            }
+        }/* CMP */
+        if ((insn & 0x0E00) == 0x0E00) {
+            if (cpu->R[a] < 0) {
+                cpu->N = true;
+                cpu->Z = false;
+            }
+            else if(cpu->R[a] == 0) {
+                cpu->N = false;
+                cpu->Z = true;
+            }
+        }/* TEST */
+        cpu->PC = cpu->PC + 2;
+        return false; /* ALU */
+    }
+    else if ((insn & 0xF000) == 0x6000) {
+        ; /* JMP_ABS */
+    }
+    else if ((insn & 0xF000) == 0x7000) {
+        ; /* JMP_IND */
+    }
+    else if ((insn & 0xF000) == 0x8000) {
+        ; /* CALL absolute*/
+    }
+    else if ((insn & 0xF000) == 0x9000) {
+        ; /* CALL reg indirect */
+    }
+    else if ((insn & 0xF000) == 0xA000) {
+        ; /* RET */
+    }
+    else if ((insn & 0xF000) == 0xB000) {
+        ; /* PUSH */
+    }
+    else if ((insn & 0xF000) == 0xC000) {
+        ; /* POP */
+    }
+    else if ((insn & 0xF000) == 0xD000) {
+        ; /* IN */
+    }
+    else if ((insn & 0xF000) == 0xE000) {
+        ; /* OUT */
+    }
+    else if ((insn & 0xF000) == 0xF000) {
+        return true; /* HALT */
+    }
 }
