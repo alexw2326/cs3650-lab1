@@ -30,12 +30,20 @@ bool emulate(struct cpu *cpu)
     uint16_t a = insn & 7;
     
     if ((insn & 0xF000) == 0x1000) {
-        cpu->R[a] = load(cpu, (cpu->PC + 2)) + load2(cpu, (cpu->PC + 3));
+        cpu->R[a] = load2(cpu, (cpu->PC + 2)) + load2(cpu, (cpu->PC + 3));
         cpu->PC = cpu->PC + 4;
         return false; /* SET */
     }
     else if ((insn & 0xF000) == 0x2000) {
-        ; /* LOAD */
+        int is_indirect = ((insn & 0x0800) != 0);
+        int is_byte = ((insn & 0x0400) != 0);
+        if (is_byte) {
+
+        }
+        else if (!is_byte) {
+            
+        }
+        return false; /* LOAD */
     }
     else if ((insn & 0xF000) == 0x3000) {
         ; /* STORE */

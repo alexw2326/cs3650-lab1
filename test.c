@@ -58,6 +58,7 @@ int main(int argc, char **argv)
     cpu.memory = memory;
     
     test1(&cpu);
+    test2(&cpu);
 
     printf("all tests PASS\n");
 }
