@@ -37,19 +37,67 @@ bool emulate(struct cpu *cpu)
     else if ((insn & 0xF000) == 0x2000) {
         int is_indirect = ((insn & 0x0800) != 0);
         int is_byte = ((insn & 0x0400) != 0);
-        if (is_byte) {
-
+        if (is_indirect) {
+            uint16_t address1 = cpu->R[b];
+            if(is_byte) {
+                cpu->R[a] = cpu->memory[address1];
+            }
+            else if (!is_byte) {
+                cpu->R[a] = load2(cpu, address1);
+            }
+            cpu->PC = cpu->PC + 2;
         }
-        else if (!is_byte) {
-            
+        else if (!is_indirect) {
+            uint16_t address2 = load2(cpu, cpu->PC + 2);
+            if(is_byte) {
+                cpu->R[a] = cpu->memory[address2];
+            }
+            else if (!is_byte) {
+                cpu->R[a] = load2(cpu, address2);
+            }
+            cpu->PC = cpu->PC + 4;
         }
         return false; /* LOAD */
     }
     else if ((insn & 0xF000) == 0x3000) {
-        ; /* STORE */
+        int is_indirect = ((insn & 0x0800) != 0);
+        int is_byte = ((insn & 0x0400) != 0);
+        if (is_indirect) {
+            uint16_t address1 = cpu->R[b];
+            if(is_byte) {
+                cpu->memory[address1] = cpu->R[a] & 0xFF;
+            }
+            else if (!is_byte) {
+                store2(cpu, cpu->R[a], address1);
+            }
+            cpu->PC = cpu->PC + 2;
+        }
+        else if (!is_indirect) {
+            uint16_t address2 = load2(cpu, cpu->PC + 2);
+            if(is_byte) {
+                cpu->memory[address2] = cpu->R[a] & 0xFF;
+            }
+            else if (!is_byte) {
+                store2(cpu, cpu->R[a], address2);
+            }
+            cpu->PC = cpu->PC + 4;
+        }
+        return false; /* STORE */
     }
     else if ((insn & 0xF000) == 0x4000) {
-        ; /* MOVE */
+        uint16_t d = (insn >> 4) & 7;
+        uint16_t s = insn& 7;
+        if(s == 8) {
+            cpu->R[d] = cpu->SP;
+        }
+        else if (d == 8) {
+            cpu->SP = cpu->R[s];
+        }
+        else {
+            cpu->R[d] = cpu->R[s];
+        }
+        cpu->PC = cpu->PC + 2;
+        return false; /* MOVE */
     }
     else if ((insn & 0xF000) == 0x5000) {
         if ((insn & 0x0E00) == 0x0000) {
@@ -94,31 +142,121 @@ bool emulate(struct cpu *cpu)
         return false; /* ALU */
     }
     else if ((insn & 0xF000) == 0x6000) {
-        ; /* JMP_ABS */
+        uint16_t ccc = (insn >> 9) & 7;
+        bool jump_cond = false;
+
+        switch (ccc)
+        {
+        case 0:
+            jump_cond = true;
+            break;
+        case 1:
+            jump_cond = cpu->Z;
+            break;
+        case 2:
+            jump_cond = !cpu->Z;
+            break;
+        case 3:
+            jump_cond = cpu->N;
+            break;
+        case 4:
+            jump_cond = !(cpu->Z &cpu->N);
+            break;
+        case 5:
+            jump_cond = cpu->Z | cpu->N;
+            break;
+        case 6:
+            jump_cond = !cpu->N;
+            break;
+        case 7:
+            fprintf(stderr, "Illegal instruction");
+            exit(1);
+        }
+
+        if(jump_cond) {
+            cpu->PC = load2(cpu, cpu->PC + 2);
+        }
+        else {
+            cpu->PC = cpu->PC + 4;
+        }
+        return false; /* JMP_ABS */
     }
     else if ((insn & 0xF000) == 0x7000) {
-        ; /* JMP_IND */
+        uint16_t ccc = (insn >> 9) & 7;
+        bool jump_cond = false;
+
+        switch (ccc)
+        {
+        case 0:
+            jump_cond = true;
+            break;
+        case 1:
+            jump_cond = cpu->Z;
+            break;
+        case 2:
+            jump_cond = !cpu->Z;
+            break;
+        case 3:
+            jump_cond = cpu->N;
+            break;
+        case 4:
+            jump_cond = !(cpu->Z &cpu->N);
+            break;
+        case 5:
+            jump_cond = cpu->Z | cpu->N;
+            break;
+        case 6:
+            jump_cond = !cpu->N;
+            break;
+        case 7:
+            fprintf(stderr, "Illegal instruction");
+            exit(1);
+        }
+
+        if(jump_cond) {
+            cpu->PC = cpu->R[a];
+        }
+        else {
+            cpu->PC = cpu->PC + 4;
+        }
+        return false; /* JMP_IND */
     }
     else if ((insn & 0xF000) == 0x8000) {
-        ; /* CALL absolute*/
+        cpu->SP = cpu->SP - 2;
+        store2(cpu, cpu->PC + 4, cpu->SP);
+        cpu->PC = load2(cpu, cpu->PC + 2);
+        return false; /* CALL absolute*/
     }
     else if ((insn & 0xF000) == 0x9000) {
-        ; /* CALL reg indirect */
+        cpu->SP = cpu->SP - 2;
+        store2(cpu, cpu->PC + 2, cpu->SP);
+        cpu->PC = cpu->R[a];
+        return false; /* CALL reg indirect */
     }
     else if ((insn & 0xF000) == 0xA000) {
-        ; /* RET */
+        cpu->PC = load2(cpu, cpu->SP);
+        cpu->SP = cpu->SP + 2;
+        return false; /* RET */
     }
     else if ((insn & 0xF000) == 0xB000) {
-        ; /* PUSH */
+        cpu->SP = cpu->SP - 2;
+        store2(cpu, cpu->R[a], cpu->SP);
+        return false; /* PUSH */
     }
     else if ((insn & 0xF000) == 0xC000) {
-        ; /* POP */
+        cpu->R[a] = load2(cpu, cpu->SP);
+        cpu->SP = cpu->SP + 2;
+        return false; /* POP */
     }
     else if ((insn & 0xF000) == 0xD000) {
-        ; /* IN */
+        cpu->R[a] = fgetc(stdin);
+        cpu->PC = cpu->PC + 2;
+        return false; /* IN */
     }
     else if ((insn & 0xF000) == 0xE000) {
-        ; /* OUT */
+        fputc(cpu->R[a], stdout);
+        cpu->PC = cpu->PC + 2;
+        return false; /* OUT */
     }
     else if ((insn & 0xF000) == 0xF000) {
         return true; /* HALT */
