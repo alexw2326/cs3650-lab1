@@ -37,20 +37,21 @@ bool emulate(struct cpu *cpu)
     else if ((insn & 0xF000) == 0x2000) {
         int is_indirect = ((insn & 0x0800) != 0);
         int is_byte = ((insn & 0x0400) != 0);
+
         if (is_indirect) {
             uint16_t address1 = cpu->R[b];
             if(is_byte) {
-                cpu->R[a] = cpu->memory[address1];
+                cpu->R[a] = address1 & 0xFF;
             }
             else if (!is_byte) {
-                cpu->R[a] = load2(cpu, address1);
+                cpu->R[a] = address1;
             }
             cpu->PC = cpu->PC + 2;
         }
         else if (!is_indirect) {
-            uint16_t address2 = load2(cpu, cpu->PC + 2);
+            uint16_t address2 = load2(cpu, cpu->PC);
             if(is_byte) {
-                cpu->R[a] = cpu->memory[address2];
+                cpu->R[a] = load2(cpu, address2 & 0xFF);
             }
             else if (!is_byte) {
                 cpu->R[a] = load2(cpu, address2);
@@ -62,20 +63,21 @@ bool emulate(struct cpu *cpu)
     else if ((insn & 0xF000) == 0x3000) {
         int is_indirect = ((insn & 0x0800) != 0);
         int is_byte = ((insn & 0x0400) != 0);
+
         if (is_indirect) {
             uint16_t address1 = cpu->R[b];
             if(is_byte) {
-                cpu->memory[address1] = cpu->R[a] & 0xFF;
+                address1 = cpu->R[a] & 0xFF;
             }
             else if (!is_byte) {
-                store2(cpu, cpu->R[a], address1);
+                address1 = cpu->R[a];
             }
             cpu->PC = cpu->PC + 2;
         }
         else if (!is_indirect) {
             uint16_t address2 = load2(cpu, cpu->PC + 2);
             if(is_byte) {
-                cpu->memory[address2] = cpu->R[a] & 0xFF;
+                store2(cpu, cpu->R[a] & 0xFF, address2);
             }
             else if (!is_byte) {
                 store2(cpu, cpu->R[a], address2);
