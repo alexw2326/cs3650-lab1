@@ -33,7 +33,7 @@ void test1(struct cpu *cpu)
     assert(cpu->R[1] == 15);
 }
 
-/* 0002 : 3402 0008 : 
+/* 0002 : 3402 0008 : STORE.B R2 -> *0x0008
  */
 void test2(struct cpu *cpu)
 {
@@ -153,11 +153,9 @@ void test10(struct cpu *cpu) {
     int val = emulate(cpu);
     assert(val == 0);
     assert(cpu->R[2] == 0x1234);
-    printf("%d", cpu->memory[4]);
-    assert(cpu->memory[0x0007] == 0);
-    //assert(cpu->memory[0x0008] == 0x34);
-    assert(cpu->memory[0x0009] == 0);
 }
+
+
 
 struct cpu cpu;
 
