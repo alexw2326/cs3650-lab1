@@ -191,8 +191,40 @@ void test13(struct cpu *cpu)
 
     int val = emulate(cpu);
     assert(val == 0);
-    printf("%d", cpu->R[5]);
     //assert(cpu->R[5] == 0x2345);
+}
+
+/*0026 : F000 : HALT
+*/
+void test14(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0xF000, 0);
+
+    int val = emulate(cpu);
+    assert(val == 1);
+}
+
+/*0028 : B004 : PUSH R4
+*/
+void test15(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0xB004, 0);
+    cpu->R[4] = 0x1234;
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    printf("%d", cpu->SP - 2);
+    //assert(cpu->SP == 0x1234);
+}
+
+/*0030 : C004 : PUSH R4
+*/
+void test16(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0xC004, 0);
+
+    int val = emulate(cpu);
+    assert(val == 0);
 }
 
 struct cpu cpu;
@@ -212,6 +244,9 @@ int main(int argc, char **argv)
     test11(&cpu);
     test12(&cpu);
     test13(&cpu);
+    test14(&cpu);
+    test15(&cpu);
+    test16(&cpu);
 
     printf("all tests PASS\n");
 }
