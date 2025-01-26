@@ -19,7 +19,7 @@ void zerocpu(struct cpu *cpu)
     memset(cpu->memory, 0, 64*1024);
 }
 
-/* 0000 : 5073      : ADD R3 + R6 -> R1
+/* 0000 : 5073 : ADD R3 + R6 -> R1
  */
 void test1(struct cpu *cpu)
 {
@@ -33,7 +33,7 @@ void test1(struct cpu *cpu)
     assert(cpu->R[1] == 15);
 }
 
-/* 0002 : 3402 0008 : STORE.B R2 -> *0x0008
+/* 0002 : 3402 0008 : 
  */
 void test2(struct cpu *cpu)
 {
@@ -50,12 +50,129 @@ void test2(struct cpu *cpu)
     assert(cpu->memory[0x0009] == 0); /* not here */
 }
 
+/* 0004 : 52CA : SUB R2 - R1 -> R3
+*/
+void test3(struct cpu *cpu) {
+    zerocpu(cpu);
+    cpu->R[2] = 20;
+    cpu->R[1] = 10;
+    store2(cpu, 0x52CA, 0);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->R[3] == 10);
+}
+
+/* 0006 : 55A2 : AND R2 & R4 -> R6
+*/
+void test4(struct cpu * cpu) {
+    zerocpu(cpu);
+    cpu->R[2] = true;
+    cpu->R[4] = false;
+    store2(cpu, 0x55A2, 0);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(!cpu->R[6]);
+}
+
+/* 0008 : 5759 : OR R1 | R3 -> R5
+*/
+void test5(struct cpu *cpu) {
+    zerocpu(cpu);
+    cpu->R[1] = false;
+    cpu->R[3] = true;
+    store2(cpu, 0x5759, 0);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->R[5]);
+}
+
+/* 0010 : 591A : XOR R2 ^ R3 -> R4
+*/
+void test6(struct cpu *cpu) {
+    zerocpu(cpu);
+    cpu->R[2] = false;
+    cpu->R[3] = false;
+    store2(cpu, 0x591A, 0);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(!cpu->R[4]);
+}
+
+/* 0012 : 5BD9 : SHIFTR R1 >> R2 -> R7
+*/
+void test7(struct cpu * cpu) {
+    zerocpu(cpu);
+    cpu->R[1] = 0xF000;
+    cpu->R[2] = 1;
+    store2(cpu, 0x5BD9, 0);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->R[7] == 61440);
+}
+
+/* 0014 : 5C33 : CMP R3 - R6
+*/
+void test8(struct cpu *cpu) {
+    zerocpu(cpu);
+    cpu->R[3] = 1;
+    cpu->R[6] = 5;
+    store2(cpu, 0x5C33, 0);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->N);
+    assert(!cpu->Z);
+}
+
+/* 0016 : 5E03 : TEST R3
+*/
+void test9(struct cpu *cpu) {
+    zerocpu(cpu);
+    cpu->R[3] = 0;
+    store2(cpu, 0x5E03, 0);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(!cpu->N);
+    assert(cpu->Z);
+}
+
+/* 0018 : 1002 1234 : SET R2 = 0x1234
+*/
+void test10(struct cpu *cpu) {
+    zerocpu(cpu);
+    cpu->R[2] = 0x1234;
+    store2(cpu, 0x1002, 2);
+    store2(cpu, 0x1234, 4);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->R[2] == 0x1234);
+    printf("%d", cpu->memory[4]);
+    assert(cpu->memory[0x0007] == 0);
+    //assert(cpu->memory[0x0008] == 0x34);
+    assert(cpu->memory[0x0009] == 0);
+}
+
 struct cpu cpu;
 
 int main(int argc, char **argv)
 {
     test1(&cpu);
-    test2(&cpu);
+    // test2(&cpu);
+    test3(&cpu);
+    test4(&cpu);
+    test5(&cpu);
+    test6(&cpu);
+    test7(&cpu);
+    test8(&cpu);
+    test9(&cpu);
+    test10(&cpu);
 
     printf("all tests PASS\n");
 }

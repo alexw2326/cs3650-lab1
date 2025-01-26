@@ -100,42 +100,61 @@ bool emulate(struct cpu *cpu)
         return false; /* MOVE */
     }
     else if ((insn & 0xF000) == 0x5000) {
+        uint16_t result;
         if ((insn & 0x0E00) == 0x0000) {
-            cpu->R[c] = cpu->R[a] + cpu->R[b];
+            result = cpu->R[a] + cpu->R[b];
+            cpu->R[c] = result;
+            cpu->N = result < 0;
+            cpu->Z = result == 0;
         } /* ADD */
         if ((insn & 0x0E00) == 0x0200) {
-            cpu->R[c] = cpu->R[a] - cpu->R[b];
+            result = cpu->R[a] - cpu->R[b];
+            cpu->R[c] = result;
+            cpu->N = result < 0;
+            cpu->Z = result == 0;
         }/* SUB */
         if ((insn & 0x0E00) == 0x0400) {
-            cpu->R[c] = cpu->R[a] & cpu->R[b];
+            result = cpu->R[a] & cpu->R[b];
+            cpu->R[c] = result;
+            cpu->N = result < 0;
+            cpu->Z = result == 0;
         }/* AND */
         if ((insn & 0x0E00) == 0x0600) {
-            cpu->R[c] = cpu->R[a] | cpu->R[b];
+            result = cpu->R[a] | cpu->R[b];
+            cpu->R[c] = result;
+            cpu->N = result < 0;
+            cpu->Z = result == 0;
         }/* OR */
         if ((insn & 0x0E00) == 0x0800) {
-            cpu->R[c] = cpu->R[a] ^ cpu->R[b];
+            result = cpu->R[a] ^ cpu->R[b];
+            cpu->R[c] = result;
+            cpu->N = result < 0;
+            cpu->Z = result == 0;
         }/* XOR */
         if ((insn & 0x0E00) == 0x0A00) {
-            cpu->R[c] = cpu->R[a] >> cpu->R[b];
+            result = cpu->R[a] >> cpu->R[b];
+            cpu->R[c] = result;
+            cpu->N = result < 0;
+            cpu->Z = result == 0;
         }/* SHIFT right */
         if ((insn & 0x0E00) == 0x0C00) {
             if (cpu->R[a] - cpu->R[b] < 0) {
-                cpu->N = true;
-                cpu->Z = false;
+                cpu->N = 1;
+                cpu->Z = 0;
             }
             else if(cpu->R[a] - cpu->R[b] == 0) {
-                cpu->N = false;
-                cpu->Z = true;
+                cpu->N = 0;
+                cpu->Z = 1;
             }
         }/* CMP */
         if ((insn & 0x0E00) == 0x0E00) {
             if (cpu->R[a] < 0) {
-                cpu->N = true;
-                cpu->Z = false;
+                cpu->N = 1;
+                cpu->Z = 0;
             }
             else if(cpu->R[a] == 0) {
-                cpu->N = false;
-                cpu->Z = true;
+                cpu->N = 0;
+                cpu->Z = 1;
             }
         }/* TEST */
         cpu->PC = cpu->PC + 2;
