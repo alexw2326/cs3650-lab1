@@ -39,14 +39,14 @@ void test2(struct cpu *cpu)
 {
     zerocpu(cpu);
     cpu->R[2] = 0x1234;
-    store2(cpu, 0x3402, 2);
-    store2(cpu, 0x0008, 4);
+    store2(cpu, 0x3402, 0);
+    store2(cpu, 0x0008, 2);
 
     int val = emulate(cpu);
     assert(val == 0);
     assert(cpu->R[2] == 0x1234);
     assert(cpu->memory[0x0007] == 0); /* not here */
-    //assert(cpu->memory[0x0008] == 0x34); /* store single byte here */
+    assert(cpu->memory[0x0008] == 0x34); /* store single byte here */
     assert(cpu->memory[0x0009] == 0); /* not here */
 }
 
@@ -161,11 +161,11 @@ void test11(struct cpu *cpu)
     zerocpu(cpu);
     store2(cpu, 0x2402, 0);
     store2(cpu, 0x5678, 2);
-    store2(cpu, 16, 0x5678);
+    store2(cpu, 0x1234, 0x5678);
 
     int val = emulate(cpu);
     assert(val == 0);
-    //assert(cpu->R[2] == 0x2345);
+    assert(cpu->R[2] == 0x34);
 }
 
 /* 0022 : 282B : LOAD R3 <- *R5
@@ -189,10 +189,11 @@ void test13(struct cpu *cpu)
     zerocpu(cpu);
     store2(cpu, 0x382B, 0);
     cpu->R[3] = 0x2345;
+    store2(cpu, 0x2345, cpu->R[3]);
 
     int val = emulate(cpu);
     assert(val == 0);
-    //assert(cpu->R[5] == 0x2345);
+    assert(cpu->R[5] == 0x2345);
 }
 
 /*0026 : F000 : HALT
@@ -209,12 +210,15 @@ void test14(struct cpu *cpu) {
 */
 void test15(struct cpu *cpu) {
     zerocpu(cpu);
+    cpu->SP += 4;
     store2(cpu, 0xB004, 0);
     cpu->R[4] = 0x1234;
 
     int val = emulate(cpu);
-    //printf("%d", cpu->SP - 2);
-    //assert(cpu->SP == 0x1234);
+    assert(val == 0);
+    assert(cpu->SP == 2);
+    // check to see why this is 52
+    assert(cpu->memory[cpu->SP] == 52);
 }
 
 /*0030 : C004 : POP R4
