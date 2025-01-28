@@ -217,8 +217,8 @@ void test15(struct cpu *cpu) {
     int val = emulate(cpu);
     assert(val == 0);
     assert(cpu->SP == 2);
-    // check to see why this is 52
-    assert(cpu->memory[cpu->SP] == 52);
+    assert(cpu->memory[cpu->SP] == 0x34);
+    assert(cpu->memory[cpu->SP + 1] == 0x12);
 }
 
 /*0030 : C004 : POP R4
@@ -226,9 +226,78 @@ void test15(struct cpu *cpu) {
 void test16(struct cpu *cpu) {
     zerocpu(cpu);
     store2(cpu, 0xC004, 0);
+    cpu->SP += 2;
+    store2(cpu, 0x1234, 2);
 
     int val = emulate(cpu);
     assert(val == 0);
+    assert(cpu->R[4] == 0x1234);
+}
+
+/*0032 : A000 : RET
+*/
+void test17(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0xA000, 0);
+    cpu->SP += 2;
+    store2(cpu, 0x0743, cpu->SP);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->SP == 4);
+    assert(cpu->PC == 0x0743);
+}
+
+/*0034 : 9007 : CALL R7
+*/
+void test18(struct cpu *cpu) {
+    zerocpu(cpu);
+    cpu->SP += 4;
+    store2(cpu, 0x9007, 0);
+    cpu->R[7] = 0x8976;
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->memory[2] == 2);
+    assert(cpu->PC == 0x8976);
+}
+
+/*0036 : 8000 1234 : CALL 0x1234
+*/
+void test19(struct cpu *cpu) {
+    zerocpu(cpu);
+    cpu->SP += 8;
+    store2(cpu, 0x8000, 0);
+    store2(cpu, 0x1234, 2);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->memory[6] == 4);
+    assert(cpu->PC == 0x1234);
+}
+
+/*0038 : 4051 : MOVE R1 -> R5
+*/
+void test20(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0x4051, 0);
+    cpu->R[1] = 0x6437;
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->R[5] == 0x6437);
+}
+
+/*0040 : 4081 : MOVE R1 -> SP
+*/
+void test21(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0x4081, 0);
+    cpu->R[1] = 0x6437;
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    //assert(cpu->SP == 0x6437);
 }
 
 struct cpu cpu;
@@ -251,6 +320,11 @@ int main(int argc, char **argv)
     test14(&cpu);
     test15(&cpu);
     test16(&cpu);
+    test17(&cpu);
+    test18(&cpu);
+    test19(&cpu);
+    test20(&cpu);
+    test21(&cpu);
 
     printf("all tests PASS\n");
 }

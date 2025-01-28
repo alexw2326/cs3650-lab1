@@ -93,6 +93,7 @@ bool emulate(struct cpu *cpu)
             cpu->R[d] = cpu->SP;
         }
         else if (d == 8) {
+            printf("%d", cpu->R[s]);
             cpu->SP = cpu->R[s];
         }
         else {
@@ -261,11 +262,13 @@ bool emulate(struct cpu *cpu)
     else if ((insn & 0xF000) == 0xB000) {
         cpu->SP = cpu->SP - 2;
         store2(cpu, cpu->R[a], cpu->SP);
+        cpu->PC = cpu->PC + 2;
         return false; /* PUSH */
     }
     else if ((insn & 0xF000) == 0xC000) {
         cpu->R[a] = load2(cpu, cpu->SP);
         cpu->SP = cpu->SP + 2;
+        cpu->PC = cpu->PC + 2;
         return false; /* POP */
     }
     else if ((insn & 0xF000) == 0xD000) {
@@ -274,7 +277,8 @@ bool emulate(struct cpu *cpu)
         return false; /* IN */
     }
     else if ((insn & 0xF000) == 0xE000) {
-        fputc(cpu->R[a], stdout);
+        printf("%d", cpu->R[a] & 0xFF);
+        fputc(cpu->R[a] & 0xFF, stdout);
         cpu->PC = cpu->PC + 2;
         return false; /* OUT */
     }
