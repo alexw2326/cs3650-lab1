@@ -30,7 +30,7 @@ bool emulate(struct cpu *cpu)
     uint16_t a = insn & 7;
     
     if ((insn & 0xF000) == 0x1000) {
-        cpu->R[a] = load2(cpu, (cpu->PC + 2)) + load2(cpu, (cpu->PC + 3));
+        cpu->R[a] = load2(cpu, (cpu->PC + 2));
         cpu->PC = cpu->PC + 4;
         return false; /* SET */
     }
@@ -41,21 +41,22 @@ bool emulate(struct cpu *cpu)
         if (is_indirect) {
             uint16_t address1 = cpu->R[b];
             if(is_byte) {
-                cpu->R[a] = address1 & 0xFF;
+                cpu->R[a] = load2(cpu, address1) & 0xFF;
             }
             else if (!is_byte) {
-                cpu->R[a] = address1;
+                cpu->R[a] = load2(cpu, address1);
             }
             cpu->PC = cpu->PC + 2;
         }
         else if (!is_indirect) {
-            uint16_t address2 = load2(cpu, cpu->PC);
+            uint16_t address2 = load2(cpu, cpu->PC + 2);
             if(is_byte) {
-                cpu->R[a] = load2(cpu, address2 & 0xFF);
+                cpu->R[a] = load2(cpu, address2) & 0xFF;
             }
             else if (!is_byte) {
                 cpu->R[a] = load2(cpu, address2);
             }
+            printf("%d", cpu->R[a]);
             cpu->PC = cpu->PC + 4;
         }
         return false; /* LOAD */
@@ -134,8 +135,7 @@ bool emulate(struct cpu *cpu)
             cpu->Z = result == 0;
         }/* XOR */
         if ((insn & 0x0E00) == 0x0A00) {
-            result = cpu->R[a] >> cpu->R[b];
-            cpu->R[c] = result;
+            cpu->R[c] = cpu->R[a] >> cpu->R[b];
             cpu->N = result < 0;
             cpu->Z = result == 0;
         }/* SHIFT right */
