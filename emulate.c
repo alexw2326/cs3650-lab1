@@ -67,20 +67,20 @@ bool emulate(struct cpu *cpu)
 
         if (is_indirect) {
             if(is_byte) {
-                cpu->R[b] = load2(cpu, address) & 0xFF;
+                store2(cpu, address & 0xFF, cpu->R[b]);
             }
             else if (!is_byte) {
-                cpu->R[b] = load2(cpu, address);
+                store2(cpu, address, cpu->R[b]);
             }
             cpu->PC = cpu->PC + 2;
         }
         else if (!is_indirect) {
             uint16_t stored = load2(cpu, cpu->PC + 2);
             if(is_byte) {
-                store2(cpu, address & 0xFF, cpu->memory[cpu->PC + 2]);
+                store2(cpu, address & 0xFF, stored);
             }
             else if (!is_byte) {
-                store2(cpu, address, cpu->memory[cpu->PC + 2]);
+                store2(cpu, address, stored);
             }
             cpu->PC = cpu->PC + 4;
         }
@@ -106,58 +106,34 @@ bool emulate(struct cpu *cpu)
         if ((insn & 0x0E00) == 0x0000) {
             result = cpu->R[a] + cpu->R[b];
             cpu->R[c] = result;
-            cpu->N = result < 0;
-            cpu->Z = result == 0;
         } /* ADD */
         if ((insn & 0x0E00) == 0x0200) {
             result = cpu->R[a] - cpu->R[b];
             cpu->R[c] = result;
-            cpu->N = result < 0;
-            cpu->Z = result == 0;
         }/* SUB */
         if ((insn & 0x0E00) == 0x0400) {
             result = cpu->R[a] & cpu->R[b];
             cpu->R[c] = result;
-            cpu->N = result < 0;
-            cpu->Z = result == 0;
         }/* AND */
         if ((insn & 0x0E00) == 0x0600) {
             result = cpu->R[a] | cpu->R[b];
             cpu->R[c] = result;
-            cpu->N = result < 0;
-            cpu->Z = result == 0;
         }/* OR */
         if ((insn & 0x0E00) == 0x0800) {
             result = cpu->R[a] ^ cpu->R[b];
             cpu->R[c] = result;
-            cpu->N = result < 0;
-            cpu->Z = result == 0;
         }/* XOR */
         if ((insn & 0x0E00) == 0x0A00) {
             cpu->R[c] = cpu->R[a] >> cpu->R[b];
-            cpu->N = result < 0;
-            cpu->Z = result == 0;
         }/* SHIFT right */
         if ((insn & 0x0E00) == 0x0C00) {
-            if (cpu->R[a] - cpu->R[b] < 0) {
-                cpu->N = 1;
-                cpu->Z = 0;
-            }
-            else if(cpu->R[a] - cpu->R[b] == 0) {
-                cpu->N = 0;
-                cpu->Z = 1;
-            }
+            result = cpu->R[a] - cpu->R[b];
         }/* CMP */
         if ((insn & 0x0E00) == 0x0E00) {
-            if (cpu->R[a] < 0) {
-                cpu->N = 1;
-                cpu->Z = 0;
-            }
-            else if(cpu->R[a] == 0) {
-                cpu->N = 0;
-                cpu->Z = 1;
-            }
+            result = cpu->R[a];
         }/* TEST */
+        cpu->Z = (result == 0);
+        cpu->N = ((result & 0x8000) != 0);
         cpu->PC = cpu->PC + 2;
         return false; /* ALU */
     }
