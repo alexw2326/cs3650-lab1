@@ -87,13 +87,12 @@ bool emulate(struct cpu *cpu)
         return false; /* STORE */
     }
     else if ((insn & 0xF000) == 0x4000) {
-        uint16_t d = (insn >> 4) & 7;
-        uint16_t s = insn& 7;
+        uint16_t d = (insn >> 4) & 0xF;
+        uint16_t s = insn & 0xF;
         if(s == 8) {
             cpu->R[d] = cpu->SP;
         }
         else if (d == 8) {
-            printf("%d", cpu->R[s]);
             cpu->SP = cpu->R[s];
         }
         else {

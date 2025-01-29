@@ -297,7 +297,117 @@ void test21(struct cpu *cpu) {
 
     int val = emulate(cpu);
     assert(val == 0);
-    //assert(cpu->SP == 0x6437);
+    assert(cpu->SP == 0x6437);
+}
+
+/*0042 : 4018 : MOVE SP -> R1
+*/
+void test22(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0x4018, 0);
+    cpu->SP += 4;
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->R[1] == 4);
+}
+
+/*0044 : 6000 1234 : JMP 0x1234
+*/
+void test23(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0x6000, 0);
+    store2(cpu, 0x1234, 2);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->PC == 0x1234);
+}
+
+/*0046 : 7203 : JMP_Z *R3
+*/
+void test24(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0x7203, 0);
+    cpu->R[3] = 0x4573;
+    cpu->Z = 1;
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->PC == 0x4573);
+}
+
+/*0048 : 6400 3784 : JMP_NZ 0x3784
+*/
+void test25(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0x6400, 0);
+    store2(cpu, 0x3784, 2);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->PC == 0x3784);
+}
+
+/*0050 : 7605 : JMP_LT *R5
+*/
+void test26(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0x7605, 0);
+    cpu->N = 1;
+    cpu->R[5] = 0x9023;
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->PC == 0x9023);
+}
+
+/*0052 : 6800 7835 : JMP_GT 0x7835
+*/
+void test27(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0x6800, 0);
+    store2(cpu, 0x7835, 2);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->PC == 0x7835);
+}
+
+/*0054 : 7A06 : JMP_LE *R6
+*/
+void test28(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0x7A06, 0);
+    cpu->Z = 1;
+    cpu->R[6] = 0x2387;
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->PC == 0x2387);
+}
+
+/*0056 : 6C00 7453 : JMP_GE 0x7453
+*/
+void test29(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0x6C00, 0);
+    store2(cpu, 0x7453, 2);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->PC == 0x7453);
+}
+
+/*0058 : 7202 : JMP_Z *R2
+*/
+void test30(struct cpu *cpu) {
+    zerocpu(cpu);
+    store2(cpu, 0x7202, 0);
+
+    int val = emulate(cpu);
+    assert(val == 0);
+    assert(cpu->PC == 4);
 }
 
 struct cpu cpu;
@@ -325,6 +435,15 @@ int main(int argc, char **argv)
     test19(&cpu);
     test20(&cpu);
     test21(&cpu);
+    test22(&cpu);
+    test23(&cpu);
+    test24(&cpu);
+    test25(&cpu);
+    test26(&cpu);
+    test27(&cpu);
+    test28(&cpu);
+    test29(&cpu);
+    test30(&cpu);
 
     printf("all tests PASS\n");
 }
